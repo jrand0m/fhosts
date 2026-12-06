@@ -2,10 +2,10 @@
 # Targets are <os>-<arch>, or "all". Tool versions: .tool-versions.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
-set windows-shell := ["bash", "-euo", "pipefail", "-c"]
+# On Windows "bash" resolves to the WSL launcher in System32; "sh" finds the one shipped with Git.
+set windows-shell := ["sh", "-euo", "pipefail", "-c"]
 
 targets := "linux-amd64 linux-arm64 darwin-amd64 darwin-arm64 windows-amd64 windows-arm64"
-version := env("VERSION", `git describe --tags --always --dirty 2>/dev/null || echo dev`)
 signing_id := "fhosts-proxy"
 
 [doc('List all recipes')]
@@ -87,11 +87,12 @@ package what *wanted:
     set -euo pipefail
     case "{{ what }}" in
       proxy)
+        version=${VERSION:-$(git describe --tags --always --dirty 2>/dev/null || echo dev)}
         list="{{ wanted }}"; [[ "$list" == all ]] && list="{{ targets }}"
         [[ -n "$list" ]] || { echo "usage: just package proxy <target...|all>" >&2; exit 2; }
         for t in $list; do
           ext=""; [[ "$t" == windows-* ]] && ext=.exe
-          VERSION="{{ version }}" scripts/package.sh "$t" "dist/bin/$t/fhosts-proxy$ext" dist/release
+          VERSION="$version" scripts/package.sh "$t" "dist/bin/$t/fhosts-proxy$ext" dist/release
         done ;;
       checksums)
         cd dist/release
